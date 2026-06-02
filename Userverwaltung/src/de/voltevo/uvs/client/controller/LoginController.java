@@ -1,6 +1,5 @@
 package de.voltevo.uvs.client.controller;
 
-import de.voltevo.uvs.client.HomePageEdit;
 import de.voltevo.uvs.client.HomePageView;
 import de.voltevo.uvs.client.LoginView;
 import de.voltevo.uvs.controller.UserLoginController;
@@ -15,6 +14,7 @@ public class LoginController {
 	public LoginController(LoginView view) {
 		this.view = view;
 		this.loginController = new UserLoginController();
+
 		initController();
 	}
 
@@ -23,36 +23,34 @@ public class LoginController {
 	}
 
 	private void handleLogin() {
-        String username = view.getUsernameField();
-        String passwort = view.getPasswordField();
+		String username = view.getUsernameField();
+		String passwort = view.getPasswordField();
 
-        if (username.isEmpty() || passwort.isEmpty()) {
-            view.showErrors("Alle Felder Pflicht!");
-            return;
-        }
+		if (username.isEmpty() || passwort.isEmpty()) {
+			view.showErrors("Alle Felder Pflicht!");
+			return;
+		}
 
-        Login login = loginController.selectUserloginByUsername(username);
+		Login login = loginController.selectUserloginByUsername(username);
 
-        if (login == null) {
-            view.showErrors("User wurde nicht gefunden");
-            return;
-        }
+		if (login == null) {
+			view.showErrors("User wurde nicht gefunden");
+			return;
+		}
 
-        if (!passwort.equals(login.getPassword())) {
-            view.showErrors("Falsches Passwort oder Benutzername");
-            return;
-        }
+		if (!passwort.equals(login.getPassword())) {
+			view.showErrors("Falsches Passwort!");
+			return;
+		}
 
-        view.dispose();
+		User user = login.getUser();
 
-        User user  = login.getUser();
+		view.dispose();
 
-        HomePageView hpView = new HomePageView(view);
-        hpView.setUserData(login.getUsername(), user.getName(), user.getVorname());
+		HomePageView homePage = new HomePageView(view);
 
-        HomePageEdit edit = hpView.getInnerPanel();
-        new HomePageViewController(hpView, edit, user);
+		new HomePageViewController(homePage, user, login, view);
 
-        hpView.setVisible(true);
-    }
+		homePage.setVisible(true);
+	}
 }

@@ -1,54 +1,82 @@
 package de.voltevo.uvs.client.controller;
 
-import de.voltevo.uvs.client.HomePageEdit;
+import javax.swing.JOptionPane;
+
 import de.voltevo.uvs.client.HomePageView;
+import de.voltevo.uvs.client.LoginView;
 import de.voltevo.uvs.controller.UserController;
 import de.voltevo.uvs.controller.UserLoginController;
+import de.voltevo.uvs.model.Login;
 import de.voltevo.uvs.model.User;
 
 public class HomePageViewController {
 
-    private HomePageView view;
-    private HomePageEdit edit;
-    private User currentUser;
-    private UserController userController;
-    private UserLoginController userLoginController;
+	private HomePageView view;
+	private LoginView loginView;
+	private User currentUser;
+	private Login currentLogin;
 
-    public HomePageViewController(HomePageView view, HomePageEdit edit, User user) {
-        this.view = view;
-        this.edit = edit;
-        this.currentUser = user;
-        this.userController = new UserController();
-        this.userLoginController = new UserLoginController();
-        initController();
-    }
+	private UserController userController;
+	private UserLoginController userLoginController;
 
-    private void initController() {
-        view.setDeleteAction(e -> handleDelete());
-        view.setEditAction(e -> handleEdit());
-    }
+	public HomePageViewController(HomePageView view, User user, Login login, LoginView loginView) {
+		this.view = view;
+		this.currentUser = user;
+		this.currentLogin = login;
+		this.loginView = loginView;
 
-    private void handleDelete() {
-        if (currentUser == null) {
-            view.showErrors("User nicht vorhanden!");
-            return;
-        }
-        userLoginController.deleteUserLoginByUsername(currentUser.getUsername());
-        userController.deleteUserByUsername(currentUser.getUsername());
-        view.showSuccess("User wurde gelöscht!");
-    }
+		this.userController = new UserController();
+		this.userLoginController = new UserLoginController();
 
-    private void handleEdit() {
-        if (currentUser == null) {
-            view.showErrors("User kann keine Daten anzeigen!");
-            return;
-        }
+		initController();
+	}
 
-        currentUser.setUsername(edit.getUsername());        
-        currentUser.setVorname(edit.getFirstnameField());
-        currentUser.setName(edit.getLastnameField());
+	private void initController() {
 
-        userController.updateUser(currentUser);
-        view.showSuccess("Benutzer wurde neu gespeichert!");
-    }
+		view.setDeleteAction(e -> handleDelete());
+		view.setEditAction(e -> handleEdit());
+	}
+
+	private void handleDelete() {
+		int abfrage = JOptionPane.showConfirmDialog(null, "Wollen Sie den Benutzer löschen?", "Bestätigung",JOptionPane.YES_NO_OPTION);
+
+		if (abfrage == JOptionPane.YES_OPTION) {
+			userLoginController.deleteUserLoginByUsername(currentUser.getUsername());
+			userController.deleteUserByUsername(currentUser.getUsername());
+
+			view.dispose();
+
+			new LoginController(loginView);
+			loginView.setVisible(true);
+		}
+	}
+
+	private void handleEdit() {
+
+		EditUserView editView = new EditUserView(view);
+
+		Login login = userLoginController.selectUserloginByUsername(currentUser.getUsername());
+
+		editView.setData(currentUser.getUsername(), currentUser.getVorname(), currentUser.getName(),
+				login.getPassword());
+
+		editView.setVisible(true);
+
+		editView.getSaveButton().addActionListener(e -> {
+
+			currentUser.setUsername(editView.getUsername());
+			currentUser.setVorname(editView.getVorname());
+			currentUser.setName(editView.getName());
+
+			login.setPassword(editView.getPassword());
+
+			userController.updateUser(currentUser);
+
+			userLoginController.updateUserPassword(login);
+
+			JOptionPane.showMessageDialog(null, "User wurde gespeichert!");
+
+			editView.dispose();
+		});
+	}
 }
